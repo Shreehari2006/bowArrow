@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Simple Bow & Arrow Game</title>
+    <style>
+        body { margin:0; overflow:hidden; background:#eef; }
+        canvas { display:block; background:#ccf; }
+    </style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+let w, h;
+function resize() {
+    w = canvas.width = window.innerWidth;
+    h = canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+const bow = { x: 100, y: h/2 };
+const target = { x: w - 150, y: h/2, r: 50 };
+let arrow = null;
+let score = 0;
+let dragging = false;
+
+function drawBow() {
+    ctx.strokeStyle = '#660';
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.moveTo(bow.x, bow.y - 40);
+    ctx.quadraticCurveTo(bow.x - 20, bow.y, bow.x, bow.y + 40);
+    ctx.stroke();
+}
+
+function drawTarget() {
+    ctx.fillStyle = '#f00';
+    ctx.beginPath();
+    ctx.arc(target.x, target.y, target.r, 0, 2*Math.PI);
+    ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(target.x, target.y, target.r/2, 0, 2*Math.PI);
+    ctx.fill();
+}
+
+function drawArrow(a) {
+    ctx.save();
+    ctx.translate(a.x, a.y);
+    ctx.rotate(Math.atan2(a.vy, a.vx));
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, -2, 30, 4);
+    ctx.restore();
+}
+
+function launchArrow(vx, vy) {
+    arrow = { x: bow.x, y: bow.y, vx, vy };
+}
+
+canvas.addEventListener('mousedown', e => {
+    dragging = true;
+});
+canvas.addEventListener('mouseup', e => {
+    if (dragging) {
+        const dx = e.clientX - bow.x;
+        const dy = e.clientY - bow.y;
+        launchArrow(dx * 0.1, dy * 0.1);
+    }
+    dragging = false;
+});
+canvas.addEventListener('mousemove', e => {
+    if (dragging) {
+        // you could draw a guide line here
+    }
+});
+
+function update() {
+    if (arrow) {
+        arrow.x += arrow.vx;
+        arrow.y += arrow.vy;
+        // simple gravity
+        arrow.vy += 0.1;
+        // check hit
+        const dx = arrow.x - target.x;
+        const dy = arrow.y - target.y;
+        if (dx*dx + dy*dy < target.r*target.r) {
+            score += 1;
+            arrow = null;
+        }
+        // off-screen
+        if (arrow && (arrow.x> w || arrow.y>h || arrow.y<0)) {
+            arrow = null;
+        }
+    }
+}
+
+function draw() {
+    ctx.clearRect(0,0,w,h);
+    drawBow();
+    drawTarget();
+    if (arrow) drawArrow(arrow);
+    ctx.fillStyle = '#000';
+    ctx.font = '24px sans-serif';
+    ctx.fillText('Score: ' + score, 10, 30);
+}
+
+function loop() {
+    update();
+    draw();
+    requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>
